@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Grade Calculator</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 44rem;
+         padding: 0 1rem; line-height: 1.5; }
+  label { display: block; margin: .8rem 0 .2rem; font-weight: 600; }
+  input, textarea { width: 100%; padding: .5rem; font: inherit; box-sizing: border-box; }
+  button { margin-top: 1rem; padding: .6rem 1.2rem; font: inherit; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+  .fail { color: #b00020; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Exam Grade Calculator</h1>
+<p>Paste one student per line as <code>Name, correct answers</code>.
+Everything runs in your browser; no data is uploaded.</p>
+
+<label for="total">Total questions</label>
+<input id="total" type="number" value="20" min="1">
+<label for="kkm">Pass mark (KKM)</label>
+<input id="kkm" type="number" value="75" min="0" max="100">
+<label for="rows">Students</label>
+<textarea id="rows" rows="8">Ani, 18
+Budi, 12
+Citra, 20</textarea>
+<button id="run">Calculate</button>
+<button id="csv" disabled>Download CSV</button>
+<div id="out"></div>
+
+<script src="calc.js"></script>
+<script>
+  let lastCsv = "";
+  document.getElementById("run").addEventListener("click", () => {
+    const total = Number(document.getElementById("total").value);
+    const kkm = Number(document.getElementById("kkm").value);
+    const rows = ExamGrade.parseClass(document.getElementById("rows").value);
+    const s = ExamGrade.summarise(rows, total, kkm);
+    lastCsv = ExamGrade.toCsv(s.graded);
+    document.getElementById("csv").disabled = !s.count;
+    document.getElementById("out").innerHTML =
+      `<p>${s.count} students · average ${s.average} · highest ${s.highest} ·
+       lowest ${s.lowest} · passed ${s.passed} · below pass mark ${s.failed}</p>` +
+      "<table><tr><th>Name</th><th>Correct</th><th>Score</th><th>Result</th></tr>" +
+      s.graded.map(r => `<tr><td>${r.name}</td><td>${r.correct}</td>` +
+        `<td>${r.score}</td><td class="${r.passed ? "" : "fail"}">` +
+        `${r.passed ? "Pass" : "Below KKM"}</td></tr>`).join("") + "</table>";
+  });
+  document.getElementById("csv").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lastCsv], { type: "text/csv" }));
+    a.download = "grades.csv";
+    a.click();
+  });
+</script>
+</body>
+</html>
